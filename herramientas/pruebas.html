@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es"><meta charset="utf-8"><title>Pruebas de Palabros</title>
+<style>body{background:#121213;color:#eee;font:14px/1.5 monospace;padding:16px}.mal{color:#ff7b7b}</style>
+<h1>Pruebas</h1><pre id="r"></pre>
+<script type="module">
+import * as L from '../logica.js';
+const lineas = []; let mal = 0, bien = 0;
+const igual = (que, a, b) => {
+  const ok = JSON.stringify(a) === JSON.stringify(b);
+  if (ok) bien++; else { mal++; lineas.push(`MAL  ${que}: ${JSON.stringify(a)}, se esperaba ${JSON.stringify(b)}`); }
+};
+const col = (i, s) => L.evaluar(i, s).join('');
+
+// Colores y letras repetidas
+igual('todo verde', col('perro', 'perro'), 'vvvvv');
+igual('nada', col('mundo', 'fresa'), 'ggggg');
+igual('repetida en intento, una en solución', col('rorro', 'carta'), 'ggvgg');
+igual('dos amarillas de tres', col('aaabb', 'ccdaa'), 'aaggg');
+igual('verde tiene prioridad', col('llama', 'malla'), 'aaaav');
+igual('verde gasta la única', col('casas', 'pesca'), 'aavgg');
+igual('repetida en solución', col('canto', 'banco'), 'avvgv');
+igual('tildes', col('camion', 'camión'), 'vvvvvv');
+igual('ü = u', col('pinguino', 'pingüino'), 'vvvvvvvv');
+igual('ñ distinta de n', col('cana', 'caña'), 'vvgv');
+igual('plana', L.plana('ÁÉÍÓÚÜÑ'), 'aeiouuñ');
+igual('plana con tilde combinada', L.plana('n\u0303a\u0301'), 'ña');
+igual('teclado conserva el mejor', L.coloresTeclado(['cosas', 'sacar'], 'casco'), { c: 'v', o: 'a', s: 'v', a: 'v', r: 'g' });
+
+// Comprobación independiente: marcadas = min(veces en intento, veces en solución) por letra
+const veces = (w, c) => w.split(c).length - 1;
+for (const n of L.LONGITUDES) {
+  const t = await (await fetch(`../datos/${n}.txt`)).text();
+  const p = L.leerPalabras(t);
+  igual(`${n}: letras y longitud`, p.completo.filter(w => !new RegExp(`^[a-zñáéíóúü]{${n}}$`).test(w)), []);
+  igual(`${n}: sin duplicados`, new Set(p.completo).size, p.completo.length);
+  igual(`${n}: toda solución se acepta`, p.completo.every(w => p.validas.has(L.plana(w))), true);
+  igual(`${n}: niveles crecientes`, p.comun.length < p.amplia.length && p.amplia.length < p.completo.length, true);
+  let fallos = 0; const v = [...p.validas];
+  for (let k = 0; k < 40000; k++) {
+    const a = v[Math.random() * v.length | 0], b = v[Math.random() * v.length | 0], c = L.evaluar(a, b);
+    for (const l of new Set(a)) if ([...a].filter((x, i) => x === l && c[i] !== 'g').length !== Math.min(veces(a, l), veces(b, l))) fallos++;
+    for (let i = 0; i < n; i++) if ((c[i] === 'v') !== (a[i] === b[i])) fallos++;
+  }
+  igual(`${n}: 40.000 pares al azar`, fallos, 0);
+
+  // Partidas completas con cada límite de intentos y nivel
+  for (const max of L.INTENTOS) for (const nivel of L.NIVELES) {
+    const s = L.elegir(p[nivel]), otras = v.filter(w => w !== L.plana(s));
+    const nueva = () => ({ longitud: n, max, nivel, solucion: s, intentos: [], estado: 'juego' });
+    const e = L.estadisticaVacia(), tope = max || 30;
+    let g = nueva();
+    for (let i = 0; i < tope - 1; i++) { igual('válido', L.motivoRechazo(otras[i], g, p.validas), null); L.jugar(g, otras[i]); igual('sigue', g.estado, 'juego'); }
+    L.jugar(g, L.plana(s)); igual(`${n}/${max}/${nivel}: gana en el último`, g.estado, 'ganada'); L.anotar(e, g);
+    g = nueva();
+    for (let i = 0; i < tope; i++) L.jugar(g, otras[i]);
+    igual(`${n}/${max}/${nivel}: agota intentos`, g.estado, max ? 'perdida' : 'juego');
+    if (max) { L.anotar(e, g); igual('estadística', e, { jugadas: 2, ganadas: 1, racha: 0, mejor: 1, dist: { [max]: 1 } }); }
+    else igual('estadística 11+', e.dist, { 11: 1 });
+    igual('repetida', L.motivoRechazo(otras[0], g, p.validas), 'Ya la has probado');
+    igual('corta', L.motivoRechazo('a', g, p.validas), 'Faltan letras');
+    igual('inventada', L.motivoRechazo('x'.repeat(n), g, p.validas), 'No está en la lista');
+  }
+  lineas.push(`${n} letras: ${p.comun.length} comunes, ${p.amplia.length} amplia, ${p.completo.length} completo, ${p.validas.size} intentos distintos`);
+}
+lineas.push(`${bien} comprobaciones bien, ${mal} mal`);
+document.getElementById('r').textContent = lineas.join('\n');
+if (mal) document.getElementById('r').className = 'mal';
+document.title = mal ? 'MAL' : 'BIEN';
+</script>
+</html>

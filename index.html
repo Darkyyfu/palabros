@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palabros</title>
+<meta name="description" content="Adivina la palabra. En español y sin conexión.">
+<meta name="theme-color" content="#121213">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Palabros">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <button id="abrir-opciones" class="plano">Opciones</button>
+  <h1>Palabros</h1>
+  <button id="abrir-estadisticas" class="plano">Estadísticas</button>
+</header>
+
+<p id="mensaje" role="status"></p>
+
+<main id="zona"><div id="tablero" role="group" aria-label="Tablero"></div></main>
+
+<div id="acciones">
+  <button id="rendirse" hidden>Rendirse</button>
+  <button id="enviar">Enviar</button>
+</div>
+<div id="teclado" role="group" aria-label="Teclado"></div>
+
+<dialog id="opciones" aria-labelledby="t-op">
+  <form method="dialog">
+    <h2 id="t-op">Opciones</h2>
+    <fieldset><legend>Letras</legend><div class="grupo" data-op="longitud"></div></fieldset>
+    <fieldset><legend>Intentos</legend><div class="grupo" data-op="max"></div></fieldset>
+    <fieldset><legend>Solución</legend><div class="grupo" data-op="nivel"></div></fieldset>
+    <p id="aviso" hidden>La partida a medias se descartará y no contará en las estadísticas.</p>
+    <div class="pie">
+      <button value="cancelar">Cancelar</button>
+      <button value="empezar" class="principal" id="empezar">Nueva partida</button>
+    </div>
+    <p class="nota">Palabras: <a href="https://github.com/sbosio/rla-es" target="_blank" rel="noopener">RLA-ES</a> (GPL v3) y frecuencias de <a href="https://github.com/hermitdave/FrequencyWords" target="_blank" rel="noopener">FrequencyWords</a> (CC BY-SA 4.0).</p>
+  </form>
+</dialog>
+
+<dialog id="estadisticas" aria-labelledby="t-es">
+  <form method="dialog">
+    <h2 id="t-es">Estadísticas</h2>
+    <div class="grupo" id="est-longitud" role="group" aria-label="Letras"></div>
+    <div id="est-cifras"></div>
+    <div id="est-dist"></div>
+    <div class="pie"><button value="cerrar">Cerrar</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
